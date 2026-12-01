@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Elevated } from '@/lib/elevated'
 import { cn } from '@/lib/utils'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -146,9 +146,17 @@ function PaneStage({ showHint = true, className }: { showHint?: boolean; classNa
 }
 
 /** A floating panel over the full-screen preview backdrop. */
-function Card({ children, className, label }: { children: ReactNode; className?: string; label: string }) {
+function Card({ children, className, label, rank = 0 }: { children: ReactNode; className?: string; label: string; rank?: number }) {
   return (
-    <Elevated offset={2} role="region" aria-label={label} className={cn('flex min-h-0 flex-col overflow-hidden rounded-2xl', className)}>
+    // A deeper shadow than its surface level: the card floats over the stage.
+    <Elevated
+      offset={2}
+      shadowLevel={5}
+      role="region"
+      aria-label={label}
+      className={cn('editor-card flex min-h-0 flex-col overflow-hidden rounded-2xl', className)}
+      style={{ '--i': rank } as CSSProperties}
+    >
       {children}
     </Elevated>
   )
@@ -167,10 +175,18 @@ export function EditorLayout({ autoFocus = true }: { autoFocus?: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null)
   // Hidden until the observer says the editor is on screen (no flash on the home page).
   const [inView, setInView] = useState(false)
+  // Once it has been on screen, its cards have made their entrance.
+  const [entered, setEntered] = useState(false)
   useEffect(() => {
     const el = rootRef.current
     if (!el) return
-    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.3 })
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        setInView(entry.isIntersecting)
+        if (entry.isIntersecting) setEntered(true)
+      },
+      { threshold: 0.3 },
+    )
     io.observe(el)
     return () => io.disconnect()
   }, [tablet])
@@ -213,26 +229,29 @@ export function EditorLayout({ autoFocus = true }: { autoFocus?: boolean }) {
   )
 
   const center = (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="relative isolate flex min-h-0 flex-1 flex-col">
+      {/* The stage: dots fading out around the badge, under a soft light. */}
+      <div aria-hidden="true" className="dot-grid pointer-events-none absolute inset-0 -z-10" />
+      <div aria-hidden="true" className="spotlight pointer-events-none absolute inset-0 -z-10 [--my:50%]" />
       <PaneStage className="flex-1" />
     </div>
   )
 
   return (
-    <div ref={rootRef} className="h-dvh overflow-hidden" style={backdrop}>
+    <div ref={rootRef} data-entered={entered} className="h-dvh overflow-hidden" style={backdrop}>
       <div className="grid h-full grid-cols-[minmax(300px,360px)_1fr] gap-4 px-4 pb-4 pt-16 lg:grid-cols-[360px_1fr_300px]">
         {settings}
         {desktop ? (
           <>
             {center}
-            <Card label="Get your badge" className="h-[42%] self-start">
+            <Card label="Get your badge" rank={1} className="h-[42%] self-start">
               <ExportPanel className="flex-1" />
             </Card>
           </>
         ) : (
           <div className="flex min-h-0 flex-col gap-4">
             {center}
-            <Card label="Get your badge" className="h-[45%] shrink-0">
+            <Card label="Get your badge" rank={1} className="h-[45%] shrink-0">
               <ExportPanel className="flex-1" />
             </Card>
           </div>

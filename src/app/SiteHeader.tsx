@@ -33,9 +33,22 @@ export function SiteHeader() {
       <Link
         to="/"
         onClick={() => pathname === '/' && window.scrollTo({ top: 0, behavior: 'smooth' })}
-        className={cn('pointer-events-auto justify-self-start rounded-md px-1 text-foreground', typeClass('title'))}
+        className={cn('group pointer-events-auto flex items-center gap-2 justify-self-start rounded-md px-1 text-foreground', typeClass('title'))}
         style={{ fontVariationSettings: fontWeights.semibold }}
       >
+        {/* The favicon's mark; its arrow leans out on hover. */}
+        <svg viewBox="0 0 32 32" width={20} height={20} aria-hidden="true" className="shrink-0">
+          <rect width="32" height="32" rx="16" fill="#FF6B35" />
+          <path
+            d="M11 21 21 11M13 11h8v8"
+            fill="none"
+            stroke="#fff"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="transition-transform duration-200 ease-out group-hover:translate-x-[1.5px] group-hover:-translate-y-[1.5px]"
+          />
+        </svg>
         Stampit
       </Link>
       <AppearanceSwitch />

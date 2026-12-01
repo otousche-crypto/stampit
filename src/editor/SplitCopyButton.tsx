@@ -1,14 +1,42 @@
 import { useEffect, useState } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
 import { Check, ChevronDown, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DropdownContent, DropdownLabel, DropdownMenu, DropdownTrigger } from '@/components/ui/dropdown'
 import { MenuItem } from '@/components/ui/menu-item'
+import { cn } from '@/lib/utils'
 import { copyText } from './CopyField'
 
 /** How long "Copied" stays on the button. Not an animation timing. */
 const COPIED_MS = 1600
 
 type Option = { value: string; label: string }
+
+/** Sparks of a successful copy: how many, and how long they fly (s). A flourish, off the spring tiers. */
+const SPARKS = 12
+const SPARK_S = 0.7
+
+/** A burst of sparks from behind the button, in the brand's orange and the text colour. */
+function CopyBurst() {
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -z-10">
+      {Array.from({ length: SPARKS }, (_, i) => {
+        const angle = (i / SPARKS) * Math.PI * 2 + 0.3
+        // Wider than tall, like the button it comes from.
+        const reach = i % 2 ? 1 : 0.8
+        return (
+          <motion.span
+            key={i}
+            className={cn('absolute size-1.5 rounded-full', i % 3 ? 'bg-[#FF6B35]' : 'bg-foreground')}
+            initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+            animate={{ x: Math.cos(angle) * 120 * reach, y: Math.sin(angle) * 46 * reach, opacity: 0, scale: 0.3 }}
+            transition={{ duration: SPARK_S, ease: [0.16, 1, 0.3, 1] }}
+          />
+        )
+      })}
+    </span>
+  )
+}
 
 /**
  * A primary "Copy …" button joined to a chevron that opens a Fluid dropdown.
@@ -40,6 +68,7 @@ export function SplitCopyButton<T extends string>({
   onBlocked?: () => void
 }) {
   const [copied, setCopied] = useState(false)
+  const reduced = useReducedMotion()
   useEffect(() => {
     if (!copied) return
     const t = window.setTimeout(() => setCopied(false), COPIED_MS)
@@ -56,7 +85,8 @@ export function SplitCopyButton<T extends string>({
   const checkedIndex = selected === null ? undefined : options.findIndex((o) => o.value === selected)
 
   return (
-    <div className="flex items-stretch gap-px">
+    <div className="relative isolate flex items-stretch gap-px">
+      {copied && !reduced && <CopyBurst />}
       <Button
         variant="primary"
         size="compact"
